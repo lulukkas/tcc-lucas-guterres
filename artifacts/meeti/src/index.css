@@ -1,0 +1,116 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+@layer theme, base, clerk, components, utilities;
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@plugin "@tailwindcss/typography";
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-sidebar: hsl(var(--sidebar));
+  --color-sidebar-foreground: hsl(var(--sidebar-foreground));
+  --font-sans: var(--app-font-sans);
+  --font-serif: var(--app-font-serif);
+  --font-mono: var(--app-font-mono);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+:root {
+  --background: 42 33% 96%;
+  --foreground: 218 28% 18%;
+  --border: 36 20% 87%;
+  --input: 36 20% 87%;
+  --ring: 168 49% 34%;
+  --card: 40 38% 99%;
+  --card-foreground: 218 28% 18%;
+  --popover: 40 38% 99%;
+  --popover-foreground: 218 28% 18%;
+  --primary: 168 49% 31%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 33 73% 91%;
+  --secondary-foreground: 23 44% 28%;
+  --muted: 40 24% 92%;
+  --muted-foreground: 218 11% 47%;
+  --accent: 35 81% 61%;
+  --accent-foreground: 218 28% 18%;
+  --destructive: 3 61% 49%;
+  --destructive-foreground: 0 0% 100%;
+  --sidebar: 215 31% 17%;
+  --sidebar-foreground: 40 33% 94%;
+  --app-font-sans: 'DM Sans', sans-serif;
+  --app-font-serif: 'Manrope', sans-serif;
+  --app-font-mono: 'SFMono-Regular', monospace;
+  --radius: .9rem;
+  --shadow-sm: 0 6px 22px rgba(35,48,59,.055);
+}
+.dark {
+  --background: 218 29% 12%;
+  --foreground: 40 31% 93%;
+  --border: 218 19% 25%;
+  --input: 218 19% 25%;
+  --ring: 168 49% 53%;
+  --card: 218 25% 16%;
+  --card-foreground: 40 31% 93%;
+  --popover: 218 25% 16%;
+  --popover-foreground: 40 31% 93%;
+  --primary: 168 49% 48%;
+  --primary-foreground: 218 29% 12%;
+  --secondary: 218 20% 24%;
+  --secondary-foreground: 40 31% 93%;
+  --muted: 218 19% 22%;
+  --muted-foreground: 218 12% 69%;
+  --accent: 35 81% 61%;
+  --accent-foreground: 218 28% 18%;
+  --destructive: 3 61% 58%;
+  --destructive-foreground: 0 0% 100%;
+  --sidebar: 218 32% 9%;
+  --sidebar-foreground: 40 31% 93%;
+}
+@layer base {
+  * { @apply border-border; }
+  body { @apply bg-background text-foreground font-sans antialiased; }
+  button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid hsl(var(--accent)); outline-offset: 3px; }
+}
+.meeti-shell { min-height: 100dvh; background: hsl(var(--background)); }
+.meeti-grain { position: fixed; inset: 0; pointer-events: none; z-index: 80; opacity: .13; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.92' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.13'/%3E%3C/svg%3E"); }
+.rise-in { animation: rise-in .55s cubic-bezier(.2,.75,.25,1) both; }
+.rise-in.delay-1 { animation-delay: .08s; }
+.rise-in.delay-2 { animation-delay: .16s; }
+.rise-in.delay-3 { animation-delay: .24s; }
+@keyframes rise-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+.app-sidebar { background: hsl(var(--sidebar)); color: hsl(var(--sidebar-foreground)); }
+.nav-item { transition: background-color .18s ease, color .18s ease, transform .18s ease; }
+.nav-item:hover { transform: translateX(2px); }
+.surface { background: hsl(var(--card)); border: 1px solid hsl(var(--border)); box-shadow: var(--shadow-sm); }
+.btn-primary { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); transition: transform .18s ease, background-color .18s ease, box-shadow .18s ease; }
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(26,103,87,.18); }
+.btn-primary:disabled { opacity: .55; cursor: not-allowed; transform: none; box-shadow: none; }
+.field { width: 100%; border: 1px solid hsl(var(--border)); border-radius: .8rem; background: hsl(var(--card)); color: hsl(var(--foreground)); padding: .78rem .9rem; transition: border-color .18s ease, box-shadow .18s ease; }
+.field:focus { outline: none; border-color: hsl(var(--primary)); box-shadow: 0 0 0 3px hsl(var(--primary) / .12); }
+.skeleton { position: relative; overflow: hidden; background: hsl(var(--muted)); border-radius: .7rem; }
+.skeleton::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg,transparent,hsl(var(--card) / .75),transparent); animation: shimmer 1.5s infinite; }
+@keyframes shimmer { to { transform: translateX(100%); } }
+.landing-hero { background: radial-gradient(ellipse at 76% 32%, rgba(235,184,105,.22), transparent 28%), linear-gradient(135deg,#18383a 0%,#214f49 61%,#2b6255 100%); }
+.hero-grid { background-image: linear-gradient(rgba(255,255,255,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.055) 1px,transparent 1px); background-size: 46px 46px; mask-image: linear-gradient(90deg,transparent,#000 50%); }
+.flow-line { background: linear-gradient(90deg,hsl(var(--primary)),hsl(var(--accent))); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }

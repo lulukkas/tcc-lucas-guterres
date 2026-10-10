@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "MEETI"
+description = "Plataforma de serviços gerenciados de TI que conecta PMEs e clientes a técnicos freelancers, com chamados, propostas comparáveis e acompanhamento do atendimento."
+version = "1.0.0"
+id = "artifacts/meeti"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 20837
+
+[services.development]
+run = "pnpm --filter @workspace/meeti run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/meeti", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/meeti/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "20837"
+BASE_PATH = "/"
