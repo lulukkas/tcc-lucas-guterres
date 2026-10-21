@@ -50,6 +50,8 @@ import {
   ListTicketProposalsResponse,
   ListTicketAttachmentsParams,
   ListTicketAttachmentsResponse,
+  ListTicketHistoryParams,
+  ListTicketHistoryResponse,
   ListTicketsQueryParams,
   ListTicketsResponse,
   MarkNotificationReadParams,
@@ -257,6 +259,35 @@ const canViewAssignedTicket = async (
     )
     .limit(1);
   return Boolean(service);
+};
+
+const canReadTicketHistory = async (
+  profile: typeof profilesTable.$inferSelect,
+  ticketId: number,
+) => {
+  if (await canViewAssignedTicket(profile, ticketId)) return true;
+  if (profile.role !== "technician") return false;
+  const [ticket] = await db
+    .select()
+    .from(ticketsTable)
+    .where(eq(ticketsTable.id, ticketId))
+    .limit(1);
+  if (!ticket) return false;
+  const [proposal] = await db
+    .select({ id: proposalsTable.id })
+    .from(proposalsTable)
+    .where(
+      and(
+        eq(proposalsTable.ticketId, ticketId),
+        eq(proposalsTable.technicianId, profile.id),
+      ),
+    )
+    .limit(1);
+  if (proposal) return true;
+  return (
+    ["open", "awaiting_choice"].includes(ticket.status) &&
+    (await isCompatible(profile.id, ticket))
+  );
 };
 
 const ticketRows = async (ticketIds?: number[]) => {
@@ -912,13 +943,20 @@ router.get("/tickets/:ticketId/proposals", requireAuth, async (req, res): Promis
   const [ticket] = await db
     .select()
     .from(ticketsTable)
-    .where(and(eq(ticketsTable.id, params.data.ticketId), eq(ticketsTable.clientId, profile.id)))
+    .where(eq(ticketsTable.id, params.data.ticketId))
     .limit(1);
-  if (!ticket) {
+  if (!ticket || !(await canReadTicketHistory(profile, ticket.id))) {
     res.status(404).json({ error: "Chamado não encontrado." });
     return;
   }
-  res.json(ListTicketProposalsResponse.parse(await proposalRows(ticket.id)));
+  const proposals = await proposalRows(ticket.id);
+  res.json(
+    ListTicketProposalsResponse.parse(
+      profile.role === "technician"
+        ? proposals.filter((proposal) => proposal.technicianId === profile.id)
+        : proposals,
+    ),
+  );
 });
 
 router.get("/tickets/:ticketId/attachments", requireAuth, async (req, res): Promise<void> => {
@@ -939,6 +977,26 @@ router.get("/tickets/:ticketId/attachments", requireAuth, async (req, res): Prom
     .where(eq(ticketAttachmentsTable.ticketId, params.data.ticketId))
     .orderBy(ticketAttachmentsTable.createdAt);
   res.json(ListTicketAttachmentsResponse.parse(rows));
+});
+
+router.get("/tickets/:ticketId/history", requireAuth, async (req, res): Promise<void> => {
+  const profile = await activeProfileFor(req, res);
+  if (!profile) return;
+  const params = ListTicketHistoryParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  if (!(await canReadTicketHistory(profile, params.data.ticketId))) {
+    res.status(404).json({ error: "Chamado não encontrado." });
+    return;
+  }
+  const history = await db
+    .select()
+    .from(ticketEventsTable)
+    .where(eq(ticketEventsTable.ticketId, params.data.ticketId))
+    .orderBy(ticketEventsTable.createdAt, ticketEventsTable.id);
+  res.json(ListTicketHistoryResponse.parse(history));
 });
 
 router.post("/tickets/:ticketId/attachments", requireAuth, async (req, res): Promise<void> => {
@@ -1152,8 +1210,14 @@ router.post("/tickets/:ticketId/proposals", requireAuth, async (req, res): Promi
         .update(ticketsTable)
         .set({ status: "awaiting_choice" })
         .where(and(eq(ticketsTable.id, ticket.id), eq(ticketsTable.status, "open")));
-      await event(ticket.id, profile.id, "proposal_received", "open", "awaiting_choice");
     }
+    await event(
+      ticket.id,
+      profile.id,
+      "proposal_received",
+      ticket.status,
+      ticket.status === "open" ? "awaiting_choice" : ticket.status,
+    );
     await notify(
       ticket.clientId,
       "new_proposal",
@@ -1482,6 +1546,14 @@ router.post("/services/:serviceId/review", requireAuth, async (req, res): Promis
       })
       .returning();
     await notify(service.technicianId, "new_review", "Nova avaliação recebida", "Um cliente avaliou um atendimento concluído.", service.ticketId);
+    await event(
+      service.ticketId,
+      profile.id,
+      "service_reviewed",
+      "completed",
+      "completed",
+      `Avaliação registrada: ${parsed.data.rating}/5.`,
+    );
     res.status(201).json(ReviewServiceResponse.parse(review));
   } catch (error) {
     if ((error as { code?: string }).code === "23505") {

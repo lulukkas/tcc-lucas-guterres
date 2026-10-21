@@ -232,6 +232,27 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+  /tickets/{ticketId}/history:
+    get:
+      operationId: listTicketHistory
+      tags: [tickets]
+      summary: List status and service events visible to a ticket participant
+      security: [{ clerkSession: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TicketId"
+      responses:
+        "200":
+          description: Ticket history in chronological order
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TicketHistoryEvent"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
     post:
       operationId: addTicketAttachment
       tags: [tickets]
@@ -821,6 +842,18 @@ components:
         contentType: { type: string, enum: [image/jpeg, image/png, image/webp, application/pdf] }
         sizeBytes: { type: integer, minimum: 1, maximum: 5242880 }
       required: [objectPath, originalName, contentType, sizeBytes]
+    TicketHistoryEvent:
+      type: object
+      properties:
+        id: { type: integer }
+        ticketId: { type: integer }
+        actorId: { type: ["integer", "null"] }
+        eventType: { type: string }
+        fromStatus: { type: ["string", "null"] }
+        toStatus: { type: ["string", "null"] }
+        detail: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+      required: [id, ticketId, actorId, eventType, fromStatus, toStatus, detail, createdAt]
     Proposal:
       type: object
       properties:

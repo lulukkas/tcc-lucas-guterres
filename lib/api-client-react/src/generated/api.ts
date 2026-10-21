@@ -46,6 +46,7 @@ import type {
   Ticket,
   TicketAttachment,
   TicketAttachmentInput,
+  TicketHistoryEvent,
   TicketInput,
   UnauthorizedResponse,
   UploadUrlRequest,
@@ -968,12 +969,89 @@ export function useListTicketAttachments<TData = Awaited<ReturnType<typeof listT
 
 
 
+export const getListTicketHistoryUrl = (ticketId: number,) => {
+
+
+
+
+  return `/api/tickets/${ticketId}/history`
+}
+
+/**
+ * @summary List status and service events visible to a ticket participant
+ */
+export const listTicketHistory = async (ticketId: number, options?: Parameters<typeof customFetch>[1]): Promise<TicketHistoryEvent[]> => {
+
+  return customFetch<TicketHistoryEvent[]>(getListTicketHistoryUrl(ticketId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListTicketHistoryQueryKey = (ticketId: number,) => {
+    return [
+    `/api/tickets/${ticketId}/history`
+    ] as const;
+    }
+
+
+export const getListTicketHistoryQueryOptions = <TData = Awaited<ReturnType<typeof listTicketHistory>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(ticketId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listTicketHistory>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListTicketHistoryQueryKey(ticketId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listTicketHistory>>> = ({ signal }) => listTicketHistory(ticketId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: ticketId !== null && ticketId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listTicketHistory>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListTicketHistoryQueryResult = NonNullable<Awaited<ReturnType<typeof listTicketHistory>>>
+export type ListTicketHistoryQueryError = ErrorType<UnauthorizedResponse | NotFoundResponse>
+
+
+/**
+ * @summary List status and service events visible to a ticket participant
+ */
+
+export function useListTicketHistory<TData = Awaited<ReturnType<typeof listTicketHistory>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+ ticketId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listTicketHistory>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListTicketHistoryQueryOptions(ticketId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export const getAddTicketAttachmentUrl = (ticketId: number,) => {
 
 
 
 
-  return `/api/tickets/${ticketId}/attachments`
+  return `/api/tickets/${ticketId}/history`
 }
 
 /**

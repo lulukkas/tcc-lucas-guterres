@@ -17,11 +17,13 @@ import {
   useAcceptProposal, useCancelTicket, useCompleteService, useCreateProposal, useCreateTicket,
   useGetAdminOverview, useGetDashboard, useGetMyProfile, useGetTicket, useHealthCheck, useListAvailableTickets,
   useListCategories, useListMyProposals, useListNotifications, useListTicketProposals,
+  useListTicketHistory,
   useListTickets, useMarkNotificationRead, useReviewService, useSaveMyProfile, useStartService,
   useGetService, useListTicketAttachments, useRequestUploadUrl, useAddTicketAttachment,
   useListAdminUsers, useUpdateAdminUserStatus,
   useUpdateProposal, getGetDashboardQueryKey, getGetMyProfileQueryKey,
   getGetTicketQueryKey, getGetServiceQueryKey, getListTicketAttachmentsQueryKey,
+  getListTicketHistoryQueryKey,
   getListAdminUsersQueryKey,
   getListAvailableTicketsQueryKey,
   getListMyProposalsQueryKey, getListNotificationsQueryKey, getListTicketProposalsQueryKey,
@@ -42,6 +44,17 @@ const statusNames: Record<string, string> = {
   open: 'Aberto', awaiting_choice: 'Aguardando escolha', accepted: 'Profissional escolhido',
   in_service: 'Em atendimento', completed: 'Concluído', cancelled: 'Cancelado',
   pending: 'Aguardando resposta', declined: 'Recusada', withdrawn: 'Retirada', expired: 'Expirada',
+};
+const eventNames: Record<string, string> = {
+  ticket_opened: 'Chamado aberto',
+  proposal_received: 'Proposta recebida',
+  proposal_updated: 'Proposta atualizada',
+  proposal_withdrawn: 'Proposta retirada',
+  proposal_accepted: 'Profissional escolhido',
+  ticket_cancelled: 'Chamado cancelado',
+  service_started: 'Atendimento iniciado',
+  service_completed: 'Atendimento concluído',
+  service_reviewed: 'Avaliação registrada',
 };
 const urgencyNames: Record<string, string> = { low: 'Baixa', medium: 'Normal', high: 'Alta', critical: 'Crítica' };
 const modalityName: Record<string, string> = { remote: 'Remoto', onsite: 'Presencial' };
@@ -551,6 +564,7 @@ function TicketDetailPage() {
   const enabled = Number.isFinite(id) && id > 0;
   const { data: ticket, isLoading, isError, refetch } = useGetTicket(id, { query: { enabled, queryKey: getGetTicketQueryKey(id) } });
   const { data: proposals, isLoading: loadingProposals, isError: proposalError, refetch: retryProposals } = useListTicketProposals(id, { query: { enabled, queryKey: getListTicketProposalsQueryKey(id) } });
+  const { data: history, isLoading: loadingHistory, isError: historyError, refetch: retryHistory } = useListTicketHistory(id, { query: { enabled, queryKey: getListTicketHistoryQueryKey(id) } });
   const { data: profile } = useGetMyProfile();
   const accept = useAcceptProposal();
   const cancel = useCancelTicket();
@@ -558,8 +572,8 @@ function TicketDetailPage() {
   const [, setLocation] = useLocation();
   if (isLoading) return <LoadingPanel />;
   if (isError || !ticket) return <ErrorPanel retry={() => refetch()} message="Não encontramos este chamado ou você não tem acesso a ele." />;
-  const onAccept = (proposal: Proposal) => accept.mutate({ proposalId: proposal.id }, { onSuccess: service => { cache.invalidateQueries({ queryKey: getGetTicketQueryKey(id) }); cache.invalidateQueries({ queryKey: getListTicketProposalsQueryKey(id) }); cache.invalidateQueries({ queryKey: getGetDashboardQueryKey() }); setLocation(`/services/${service.id}`); } });
-  const onCancel = () => { if (window.confirm('Deseja cancelar este chamado?')) cancel.mutate({ ticketId: id, data: {} }, { onSuccess: () => { cache.invalidateQueries({ queryKey: getGetTicketQueryKey(id) }); cache.invalidateQueries({ queryKey: getListTicketsQueryKey() }); } }); };
+  const onAccept = (proposal: Proposal) => accept.mutate({ proposalId: proposal.id }, { onSuccess: service => { cache.invalidateQueries({ queryKey: getGetTicketQueryKey(id) }); cache.invalidateQueries({ queryKey: getListTicketProposalsQueryKey(id) }); cache.invalidateQueries({ queryKey: getListTicketHistoryQueryKey(id) }); cache.invalidateQueries({ queryKey: getGetDashboardQueryKey() }); setLocation(`/services/${service.id}`); } });
+  const onCancel = () => { if (window.confirm('Deseja cancelar este chamado?')) cancel.mutate({ ticketId: id, data: {} }, { onSuccess: () => { cache.invalidateQueries({ queryKey: getGetTicketQueryKey(id) }); cache.invalidateQueries({ queryKey: getListTicketsQueryKey() }); cache.invalidateQueries({ queryKey: getListTicketHistoryQueryKey(id) }); } }); };
   return <>
     <Link href="/tickets" className="mb-6 inline-flex items-center gap-2 text-xs font-bold text-[#68747b] hover:text-[#23695b]"><ArrowLeft className="size-4" /> Voltar aos chamados</Link>
     <PageTitle eyebrow={`${ticket.categoryName} · Chamado #${ticket.id}`} title={ticket.title} description={`Aberto em ${date(ticket.createdAt)} · ${ticket.proposalCount} ${ticket.proposalCount === 1 ? 'proposta recebida' : 'propostas recebidas'}`} action={<StatusPill status={ticket.status} />} />
@@ -567,6 +581,9 @@ function TicketDetailPage() {
       <section className="space-y-5">
         <div className="surface rounded-2xl p-5"><h2 className="font-serif text-lg font-extrabold">Detalhes do chamado</h2><p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-[#637176]">{ticket.description}</p><div className="mt-5 grid grid-cols-2 gap-3 border-t border-[#ece8df] pt-4"><div><p className="text-[10px] font-bold uppercase tracking-wider text-[#89928f]">Urgência</p><p className="mt-1 text-sm font-bold">{urgencyNames[ticket.urgency]}</p></div><div><p className="text-[10px] font-bold uppercase tracking-wider text-[#89928f]">Formato</p><p className="mt-1 text-sm font-bold">{modalityName[ticket.modality]}</p></div>{ticket.companyUnit && <div><p className="text-[10px] font-bold uppercase tracking-wider text-[#89928f]">Unidade</p><p className="mt-1 text-sm font-bold">{ticket.companyUnit}</p></div>}</div></div>
         <TicketAttachments ticketId={id} canUpload={profile?.role === 'client'} />
+        <section className="surface rounded-2xl p-5"><div className="flex items-center justify-between"><h2 className="font-serif text-lg font-extrabold">Histórico do chamado</h2><Clock3 className="size-4 text-[#287260]" /></div>
+          {loadingHistory ? <p className="mt-4 text-xs text-[#78827e]">Carregando histórico…</p> : historyError ? <button className="mt-4 text-xs font-bold text-[#9c483d]" onClick={() => retryHistory()}>Não foi possível carregar. Tentar novamente</button> : history?.length ? <ol className="mt-4 space-y-4 border-l border-[#d9e1d9] pl-4">{history.map(item => <li key={item.id} className="relative"><span className="absolute -left-[21px] top-1 size-2.5 rounded-full border-2 border-[#fffdf8] bg-[#32826b]" /><p className="text-xs font-extrabold">{eventNames[item.eventType] ?? 'Atualização do chamado'}</p><p className="mt-1 text-[11px] text-[#7c8785]">{date(item.createdAt)}</p>{item.detail && <p className="mt-1 text-xs leading-5 text-[#667478]">{item.detail}</p>}</li>)}</ol> : <p className="mt-4 text-xs text-[#78827e]">Ainda não há atualizações registradas.</p>}
+        </section>
         {profile?.role === 'client' && ['open', 'awaiting_choice'].includes(ticket.status) && <div className="rounded-2xl border border-[#edd7d0] bg-[#fff7f4] p-5"><p className="text-sm font-extrabold text-[#8f4438]">Precisa cancelar?</p><p className="mt-1 text-xs leading-5 text-[#7f6d68]">O chamado poderá ser cancelado enquanto o atendimento não foi iniciado.</p><Button variant="outline" className="mt-4 border-[#e4c5bc] text-[#9c483d]" disabled={cancel.isPending} onClick={onCancel}>{cancel.isPending ? 'Cancelando…' : 'Cancelar chamado'}</Button></div>}
       </section>
       <section className="surface rounded-2xl p-5 sm:p-6"><div className="mb-5 flex items-start justify-between gap-4"><div><p className="text-[10px] font-bold uppercase tracking-[.15em] text-[#287260]">Compare antes de decidir</p><h2 className="mt-1 font-serif text-xl font-extrabold">Propostas recebidas</h2></div><span className="rounded-full bg-[#eff1eb] px-3 py-1.5 text-xs font-bold text-[#637176]">{proposals?.length ?? ticket.proposalCount}</span></div>
@@ -679,7 +696,7 @@ function AvailableTicketCard({ ticket, index }: { ticket: TicketRecord; index: n
       amountCents: Math.round(Number(amount.replace(',', '.')) * 100), description,
       modality: ticket.modality, arrivalEstimate: arrival, durationEstimate: duration || null,
       additionalCostsCents: Math.round(Number(extra.replace(',', '.')) * 100),
-    } }, { onSuccess: () => { cache.invalidateQueries({ queryKey: getListAvailableTicketsQueryKey() }); cache.invalidateQueries({ queryKey: getListMyProposalsQueryKey() }); cache.invalidateQueries({ queryKey: getGetDashboardQueryKey() }); setOpen(false); } });
+      } }, { onSuccess: () => { cache.invalidateQueries({ queryKey: getListAvailableTicketsQueryKey() }); cache.invalidateQueries({ queryKey: getListMyProposalsQueryKey() }); cache.invalidateQueries({ queryKey: getGetDashboardQueryKey() }); cache.invalidateQueries({ queryKey: getListTicketHistoryQueryKey(ticket.id) }); setOpen(false); } });
   };
   return <article className={`surface rounded-2xl p-5 rise-in ${index % 2 ? 'delay-1' : ''}`}>
     <div className="flex items-start justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.15em] text-[#287260]">{ticket.categoryName}</p><h2 className="mt-1 font-serif text-lg font-extrabold">{ticket.title}</h2></div><StatusPill status={ticket.status} /></div>
@@ -747,7 +764,7 @@ function ServicePage() {
   const [procedures, setProcedures] = useState('');
   const [solution, setSolution] = useState('');
   const [finalNotes, setFinalNotes] = useState('');
-  const invalidate = () => { cache.invalidateQueries({ queryKey: getGetDashboardQueryKey() }); cache.invalidateQueries({ queryKey: getListTicketsQueryKey() }); cache.invalidateQueries({ queryKey: getGetServiceQueryKey(id) }); };
+  const invalidate = () => { cache.invalidateQueries({ queryKey: getGetDashboardQueryKey() }); cache.invalidateQueries({ queryKey: getListTicketsQueryKey() }); cache.invalidateQueries({ queryKey: getGetServiceQueryKey(id) }); if (service) cache.invalidateQueries({ queryKey: getListTicketHistoryQueryKey(service.ticketId) }); };
   const submitCompletion = (e: FormEvent) => { e.preventDefault(); const data: ServiceCompletionInput = { diagnosis, procedures, solution, finalNotes: finalNotes || null }; complete.mutate({ serviceId: id, data }, { onSuccess: () => { invalidate(); setShowComplete(false); setShowReview(true); } }); };
   const submitReview = (e: FormEvent) => { e.preventDefault(); review.mutate({ serviceId: id, data: { rating, comment: comment || null } }, { onSuccess: () => { invalidate(); setShowReview(false); } }); };
   if (!enabled) return <ErrorPanel message="O identificador deste atendimento não é válido." />;

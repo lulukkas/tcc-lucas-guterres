@@ -49,6 +49,7 @@ export * from './ticket';
 export * from './ticketAttachment';
 export * from './ticketAttachmentInput';
 export * from './ticketAttachmentInputContentType';
+export * from './ticketHistoryEvent';
 export * from './ticketInput';
 export * from './ticketInputModality';
 export * from './ticketInputUrgency';

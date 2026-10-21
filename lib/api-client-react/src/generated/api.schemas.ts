@@ -342,6 +342,21 @@ export interface TicketAttachmentInput {
   sizeBytes: number;
 }
 
+export interface TicketHistoryEvent {
+  id: number;
+  ticketId: number;
+  /** @nullable */
+  actorId: number | null;
+  eventType: string;
+  /** @nullable */
+  fromStatus: string | null;
+  /** @nullable */
+  toStatus: string | null;
+  /** @nullable */
+  detail: string | null;
+  createdAt: string;
+}
+
 export type ProposalModality = typeof ProposalModality[keyof typeof ProposalModality];
 
 

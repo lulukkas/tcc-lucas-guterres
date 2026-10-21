@@ -309,6 +309,29 @@ export const ListTicketAttachmentsResponse = zod.array(ListTicketAttachmentsResp
 
 
 /**
+ * @summary List status and service events visible to a ticket participant
+ */
+
+
+
+export const ListTicketHistoryParams = zod.object({
+  "ticketId": zod.coerce.number().int().min(1)
+})
+
+export const ListTicketHistoryResponseItem = zod.object({
+  "id": zod.number().int(),
+  "ticketId": zod.number().int(),
+  "actorId": zod.number().int().nullable(),
+  "eventType": zod.string(),
+  "fromStatus": zod.string().nullable(),
+  "toStatus": zod.string().nullable(),
+  "detail": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+})
+export const ListTicketHistoryResponse = zod.array(ListTicketHistoryResponseItem)
+
+
+/**
  * @summary Link an uploaded private file to an owned ticket
  */
 
