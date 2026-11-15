@@ -1,6 +1,5 @@
 import { type ButtonHTMLAttributes, type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { ClerkProvider, Show, SignIn, SignUp, useClerk } from '@clerk/react';
-import { publishableKeyFromHost } from '@clerk/react/internal';
 import { ptBR } from '@clerk/localizations';
 import { shadcn } from '@clerk/themes';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
@@ -36,8 +35,7 @@ import type {
 
 const queryClient = new QueryClient();
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
-const clerkPubKey = publishableKeyFromHost(window.location.hostname, import.meta.env.VITE_CLERK_PUBLISHABLE_KEY);
-const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
+const clerkPubKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
 const money = (cents: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(cents / 100);
 const date = (raw: string) => new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(raw));
 const statusNames: Record<string, string> = {
@@ -263,7 +261,7 @@ function Landing() {
       <div className="mx-auto grid max-w-[1280px] gap-12 lg:grid-cols-[.75fr_1.25fr]">
         <div><p className="mb-3 text-xs font-extrabold uppercase tracking-[.16em] text-[#287260]">Suporte que entende seu contexto</p><h2 className="font-serif text-[38px] font-extrabold leading-[1.05] tracking-[-1.5px]">O tipo certo de ajuda, sem complicar.</h2><p className="mt-5 text-sm leading-7 text-[#68747b]">Encontre profissionais em diferentes frentes de tecnologia, com opções de atendimento presencial e remoto.</p><Link href="/sign-up" className="mt-7 inline-flex items-center gap-2 text-sm font-extrabold text-[#23695b]">Ver profissionais disponíveis <ArrowRight className="size-4" /></Link></div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {isLoading ? [1, 2, 3, 4, 5, 6].map(i => <Skeleton key={i} className="h-[100px]" />) : (categories ?? []).slice(0, 6).map((category, i) => {
+          {isLoading ? [1, 2, 3, 4, 5, 6].map(i => <Skeleton key={i} className="h-[100px]" />) :   (Array.isArray(categories) ? categories : []).slice(0, 6).map((category, i) => {
             const icons = [Laptop, Wifi, MonitorCog, ShieldCheck, Computer, Headphones];
             const Icon = icons[i % icons.length];
             return <div key={category.id} className="rounded-2xl border border-[#d8e0d8] bg-[#f8faf6] p-4 transition hover:-translate-y-1 hover:border-[#9ebbb0]">
@@ -299,7 +297,6 @@ function AuthBridge() {
   const [, setLocation] = useLocation();
   return <ClerkProvider
     publishableKey={clerkPubKey}
-    proxyUrl={clerkProxyUrl}
     appearance={clerkAppearance}
     signInUrl={`${basePath}/sign-in`}
     signUpUrl={`${basePath}/sign-up`}
