@@ -157,3 +157,8 @@ O site abre em `http://localhost:5173`.
 ## Autor
 
 Lucas Guterres — estudante de ADS
+## Direitos de uso
+
+Os direitos de reutilização ainda não foram definidos. Consulte o autor
+antes de reutilizar este material. O código-base foi gerado com apoio de
+IA (Replit) e usa bibliotecas de terceiros, cada uma com a sua licença.
