@@ -1,1 +1,0 @@
-- [React renderer versions](react-renderer-versions.md) — when an artifact overrides React for a peer dependency, pin React and ReactDOM together and refresh Vite's optimized dependencies.
