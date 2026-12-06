@@ -52,3 +52,11 @@ rodar-api.bat
 rodar-api.bat
 *.env
 *.bat
+
+*.pem
+*.key
+.DS_Store
+Thumbs.db
+Thumbs.db
+.vscode/
+.idea/
