@@ -137,6 +137,7 @@ O site abre em `http://localhost:5173`.
 - Site abrindo localmente
 - API respondendo
 - Banco criado com as tabelas
+- Documentação da migração para o Windows publicada em docs/migracao-windows.md.
 
 **Pendente**
 - Ligar o site à API (encaminhamento `/api` no Vite)
